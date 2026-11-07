@@ -38,6 +38,19 @@ additional runtime integrations must earn their scope through a focused issue.
   changes, and explainable failure behavior. Choose frameworks and implementation
   techniques when a stage requires them, documenting material tradeoffs in ADRs.
 
+### Learning collaboration agreement
+
+The user owns and writes the implementation. The assistant acts as teacher and
+support: explaining concepts, asking diagnostic and design questions, reviewing
+reasoning and evidence, identifying gaps, and offering hints progressively. A
+complete implementation recipe or assistant-written solution requires an explicit
+request from the user for that mode.
+
+Each stage begins with the user articulating a hypothesis and proposed design,
+followed by experimentation and reflection on the results. The objective is
+durable understanding and independent engineering judgment, not merely delivery
+speed.
+
 ## Incremental stages
 
 Each stage builds on the previous baseline. Set numerical acceptance thresholds
@@ -168,6 +181,26 @@ hardware and workload. A stage exits on recorded evidence, not tool installation
 - **Exit:** Recovery and request outcomes meet the issue's stated criteria;
   unfinished work is explicitly tracked. Another contributor can reproduce the
   final demonstration and explain both successful recovery and unavoidable loss.
+
+### 10. JVM versus GraalVM Native Image evaluation (later stage)
+
+Begin only after the standard JVM gateway is correct and has a recorded
+Kubernetes/load-test baseline. This is an experiment, not an accepted production
+runtime decision or a prerequisite for completing the MVP.
+
+- **Concepts:** Closed-world and ahead-of-time (AOT) compilation constraints,
+  reachability metadata, startup/readiness, memory, steady-state throughput and
+  latency, build/test cost, observability/debuggability, and operational tradeoffs.
+- **Deliverable / experiment:** Compare behaviorally equivalent JVM and Native
+  Image deployments under identical correctness and load scenarios, holding
+  workload, backend capacity, hardware, and resource budgets constant.
+- **Evidence:** Record build duration, artifact/container size, time to readiness,
+  idle/loaded memory, CPU, gateway-added latency, time to first token, throughput,
+  cancellation/failure behavior, and rollout/scale behavior. Document compatibility
+  adjustments, test effort, and observability/debugging differences alongside
+  steady-state results.
+- **Exit:** Write an evidence-based decision to support Native Image, keep it
+  experimental, or reject it for this project, explaining the operational tradeoffs.
 
 ## GitHub traceability
 
