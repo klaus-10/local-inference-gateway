@@ -12,10 +12,34 @@ model profile; the gateway routes within its configured eligible deployments.
 
 ## Status
 
-Planning and foundation documentation only. Application code, deployment
-manifests, load-test scripts, and benchmark results are not yet available.
-Java is the accepted gateway language; Kubernetes is the deployment and
-experimentation environment. Behavior will be developed locally first.
+Spring Boot/WebFlux initialization and foundation documentation are available.
+Gateway behavior, deployment manifests, load-test scripts, and benchmark results
+are not yet implemented. Java is the accepted gateway language; Kubernetes is the
+deployment and experimentation environment. Behavior will be developed locally first.
+
+## Local development
+
+Use JDK 25 and the checked-in Gradle Wrapper:
+
+```sh
+./gradlew clean test build
+./gradlew bootRun
+```
+
+Builds and tests require no database, cloud service, or local inference runtime.
+The running application exposes Actuator health at `/actuator/health` and the
+OpenAPI description at `/v3/api-docs` on the default port 8080.
+
+Export the OpenAPI description explicitly:
+
+```sh
+./gradlew generateOpenApiDocs
+```
+
+This task starts a temporary application on `127.0.0.1:18080`, writes
+`build/openapi/openapi.json`, and stops it afterward. Keep that port available.
+The specification has no gateway operations until controllers are implemented.
+Export is independent of ordinary builds; generated output stays under `build/`.
 
 ## MVP scope
 
