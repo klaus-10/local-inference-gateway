@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  # CONTAINER 1: Dedicato esclusivamente a Qwen3
+  qwen3-service:
+    image: ollama/ollama:latest
+    container_name: model-qwen3-0.6b
+    ports:
+      - "11434:11434"
+    volumes:
+      - qwen3_storage:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    restart: unless-stopped
+
+  # CONTAINER 2: Dedicato esclusivamente a un altro modello (es. Llama3)
+  llama3-service:
+    image: ollama/ollama:latest
+    container_name: model-llama3
+    ports:
+      - "11435:11434" # Mappa la porta interna 11434 sulla porta esterna 11435 del Mac
+    volumes:
+      - llama3_storage:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    restart: unless-stopped
+
+volumes:
+  qwen3_storage:
+    name: storage_model_qwen3
+  llama3_storage:
+    name: storage_model_llama3
