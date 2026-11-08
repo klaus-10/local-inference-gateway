@@ -7,7 +7,7 @@ from the product requirements document (PRD); it does not replace the API contra
 or decide every implementation detail.
 
 Local Inference Gateway is a readable, application-level gateway exposing one
-OpenAI-compatible API and operationally orchestrating requests to local inference
+gateway-native API and operationally orchestrating requests to local inference
 runtimes such as Ollama, llama.cpp, or vLLM. Those runtimes execute the models;
 the gateway handles the request lifecycle and operational routing.
 
@@ -63,7 +63,7 @@ hardware and workload. A stage exits on recorded evidence, not tool installation
   ownership, deadlines, cancellation, bounded in-flight work, and error handling.
 - **Deliverable / experiment:** A locally runnable Java gateway and controllable
   mock backend with repeatable success, delay, and failure behavior. Exercise the
-  agreed OpenAI-compatible contract, routing, and request lifecycle before adding
+  agreed gateway-native contract, routing, and request lifecycle before adding
   infrastructure. Validate one real runtime against that contract afterward.
 - **Evidence:** Reproduction commands, contract checks, selected profile/backend,
   latency baseline, and outcomes for invalid input, timeout, cancellation, and

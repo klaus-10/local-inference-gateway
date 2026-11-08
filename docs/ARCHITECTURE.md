@@ -8,6 +8,9 @@ and experimentation environment.
 
 ## Terminology
 
+The [domain glossary](../CONTEXT.md) defines Conversation, Message, Inference, and
+Delta. Inference owns execution and streaming; deltas are not complete Messages.
+
 | Term | Meaning |
 | --- | --- |
 | Model family / model | A family groups related models; a model identifies a specific trained artifact/variant. Neither term identifies a running server. |
@@ -21,7 +24,7 @@ and experimentation environment.
 ```mermaid
 flowchart LR
     subgraph Local[Trusted local environment]
-        Client[Application] -->|OpenAI-compatible API| Gateway[Java gateway]
+        Client[Application] -->|POST /v1/inferences| Gateway[Java gateway]
         Config[Operator configuration] --> Gateway
         Gateway --> Mock[Deterministic mock]
         Gateway --> Runtime[Local runtime deployment]
@@ -58,6 +61,11 @@ arbitrary backend URLs.
 | Operational selector | Choose an eligible deployment within the requested profile using health and capacity signals. |
 | Runtime adapter | Translate the supported contract to the initial runtime and mock; report runtime-specific limits. |
 | Telemetry boundary | Correlate admission, queueing, backend, response, and terminal outcomes without recording content. |
+
+The public contract is gateway-native, as recorded in
+[ADR 0003](adr/0003-use-a-gateway-native-inference-contract.md). Runtime-specific
+DTOs and fields, including Ollama's, stay within runtime adapters. Future OpenAI
+or Anthropic compatibility belongs in inbound adapters, not the core domain.
 
 These responsibilities may coexist in one process. Framework, concurrency model,
 queue discipline, and precise routing policy remain deferred decisions.
@@ -102,11 +110,11 @@ selection, or backend failure can return a documented API error. After commitmen
 the status cannot be replaced with a new error response.
 
 For a committed stream, preserve ordered valid framing. On failure, use only a
-failure indication supported by the agreed compatibility contract and terminate
+failure indication supported by the gateway-native contract and terminate
 the stream; otherwise terminate without a success marker. Record the terminal
 failure even when the client cannot receive an explanation. Never append a
 standalone JSON error into a token stream or silently restart generation on
-another deployment. The exact error encoding and compatibility subset require
+another deployment. The exact error encoding and stream event shapes require
 contract agreement before implementation.
 
 Client disconnect or deadline expiry cancels queued work or attempts to cancel
@@ -123,9 +131,10 @@ budgets are operator-provided configuration. The mock supplies deterministic
 health, delay, and failure controls. One real runtime is integrated first.
 
 Request ownership and observed health/capacity are transient operational state;
-durable conversation storage is outside the MVP. Configuration reload semantics,
-health freshness, persistence needs, and coordination of capacity across replicas
-remain open. Per-Pod limits alone cannot enforce a shared backend's global limit;
+message persistence and conversation endpoints are outside the MVP, and no
+Conversation is modeled. Configuration reload semantics, health freshness,
+persistence needs, and coordination of capacity across replicas remain open.
+Per-Pod limits alone cannot enforce a shared backend's global limit;
 the multi-replica admission design must address that before scaling experiments.
 
 ## Observability boundary
@@ -153,7 +162,8 @@ capacity experiments from runtime capacity experiments.
 
 ## Decisions still required
 
-- Supported API operations/fields, stream error encoding, and runtime/version.
+- Request/response fields for `POST /v1/inferences`, stream error encoding, and
+  runtime/version.
 - Java framework/version and concurrency/streaming model.
 - Admission budgets, queue discipline, health rules, selection, and any retry policy.
 - Cross-replica backend capacity accounting and configuration update behavior.
