@@ -5,7 +5,7 @@ predictable behavior when requests queue, clients disconnect, or backends fail.
 This project explores that operational boundary through a readable,
 application-level gateway.
 
-The proposed gateway exposes one OpenAI-compatible API and operationally
+The proposed gateway exposes its own API at `POST /v1/inferences` and operationally
 orchestrates requests to local inference runtimes such as Ollama, llama.cpp, or
 vLLM. The runtimes perform inference. Clients explicitly choose a fixed logical
 model profile; the gateway routes within its configured eligible deployments.
@@ -63,3 +63,5 @@ model marketplace are outside the MVP.
 | [Load-testing strategy](docs/LOAD_TESTING.md) | Hypotheses, scenarios, measurements, and evidence |
 | [ADR 0001: Java](docs/adr/0001-use-java-for-the-gateway.md) | Gateway language decision |
 | [ADR 0002: Kubernetes](docs/adr/0002-use-kubernetes-as-the-test-environment.md) | Deployment and experimentation decision |
+| [ADR 0003: Gateway-native API](docs/adr/0003-use-a-gateway-native-inference-contract.md) | Public contract and provider adapter boundaries |
+| [Domain glossary](CONTEXT.md) | Conversation, Message, Inference, and Delta |
