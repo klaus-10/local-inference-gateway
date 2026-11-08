@@ -5,17 +5,41 @@ predictable behavior when requests queue, clients disconnect, or backends fail.
 This project explores that operational boundary through a readable,
 application-level gateway.
 
-The proposed gateway exposes one OpenAI-compatible API and operationally
+The proposed gateway exposes its own API at `POST /v1/inferences` and operationally
 orchestrates requests to local inference runtimes such as Ollama, llama.cpp, or
 vLLM. The runtimes perform inference. Clients explicitly choose a fixed logical
 model profile; the gateway routes within its configured eligible deployments.
 
 ## Status
 
-Planning and foundation documentation only. Application code, deployment
-manifests, load-test scripts, and benchmark results are not yet available.
-Java is the accepted gateway language; Kubernetes is the deployment and
-experimentation environment. Behavior will be developed locally first.
+Spring Boot/WebFlux initialization and foundation documentation are available.
+Gateway behavior, deployment manifests, load-test scripts, and benchmark results
+are not yet implemented. Java is the accepted gateway language; Kubernetes is the
+deployment and experimentation environment. Behavior will be developed locally first.
+
+## Local development
+
+Use JDK 25 and the checked-in Gradle Wrapper:
+
+```sh
+./gradlew clean test build
+./gradlew bootRun
+```
+
+Builds and tests require no database, cloud service, or local inference runtime.
+The running application exposes Actuator health at `/actuator/health` and the
+OpenAPI description at `/v3/api-docs` on the default port 8080.
+
+Export the OpenAPI description explicitly:
+
+```sh
+./gradlew generateOpenApiDocs
+```
+
+This task starts a temporary application on `127.0.0.1:18080`, writes
+`build/openapi/openapi.json`, and stops it afterward. Keep that port available.
+The specification has no gateway operations until controllers are implemented.
+Export is independent of ordinary builds; generated output stays under `build/`.
 
 ## MVP scope
 
@@ -39,3 +63,5 @@ model marketplace are outside the MVP.
 | [Load-testing strategy](docs/LOAD_TESTING.md) | Hypotheses, scenarios, measurements, and evidence |
 | [ADR 0001: Java](docs/adr/0001-use-java-for-the-gateway.md) | Gateway language decision |
 | [ADR 0002: Kubernetes](docs/adr/0002-use-kubernetes-as-the-test-environment.md) | Deployment and experimentation decision |
+| [ADR 0003: Gateway-native API](docs/adr/0003-use-a-gateway-native-inference-contract.md) | Public contract and provider adapter boundaries |
+| [Domain glossary](CONTEXT.md) | Conversation, Message, Inference, and Delta |

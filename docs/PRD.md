@@ -8,7 +8,7 @@ Applications using local inference need a stable API and explicit outcomes when
 capacity is exhausted, a client cancels, or a runtime fails. Direct runtime
 integration leaves each application to handle these operational concerns.
 
-Local Inference Gateway provides one OpenAI-compatible API over configured local
+Local Inference Gateway provides a gateway-native API over configured local
 inference deployments. It manages operational request behavior while inference
 runtimes execute models. Its value is predictable orchestration, not deciding
 which model best understands a prompt.
@@ -34,7 +34,7 @@ for responsibilities and boundaries.
 
 | Capability | Required MVP behavior |
 | --- | --- |
-| Public API | Provide one documented OpenAI-compatible contract for the supported request/response and streaming subset; identify unsupported fields and operations explicitly. |
+| Public API | Provide a documented gateway-native contract at `POST /v1/inferences` for request/response and streaming behavior; claim no OpenAI or Anthropic compatibility. |
 | Profiles and catalog | Accept an explicit fixed logical profile through the public model identifier. Expose a local catalog of available configured profiles; unknown or unavailable profiles have documented outcomes. |
 | Runtime integration | Support a deterministic mock for controlled behavior and one initial real local inference runtime. Record the supported runtime/version and compatibility limits. |
 | Admission and queueing | Bound accepted in-flight and queued work; reject excess work predictably. Queue residence counts against the request deadline. |
@@ -45,8 +45,11 @@ for responsibilities and boundaries.
 
 Non-goals: semantic prompt classification; Jev; automatic model selection;
 automatic model load, warm, or unload; cloud providers; chat UI; agent framework;
-model marketplace. Runtime provisioning and model quality evaluation are also
-outside the gateway's operational responsibility.
+model marketplace; message persistence; conversation endpoints. Conversations are
+not modeled in the MVP. Runtime provisioning and model quality evaluation are
+also outside the gateway's operational responsibility. See
+[ADR 0003](adr/0003-use-a-gateway-native-inference-contract.md) and the
+[domain glossary](../CONTEXT.md) for contract boundaries and terminology.
 
 ## Development steps traced on GitHub
 
@@ -55,7 +58,7 @@ reviewable PRs linked to evidence. Each issue states its problem, expected
 behavior, experiment, and evidence. These are planned tracking conventions;
 this document does not imply that GitHub objects already exist.
 
-1. Agree the API compatibility subset, profile/catalog behavior, and terminal
+1. Define the gateway-native API details, profile/catalog behavior, and terminal
    outcomes, then prove them with the deterministic mock.
 2. Validate one real runtime against the same contract and record its limits.
 3. Demonstrate deployment, lifecycle, resource, and observability behavior.
@@ -81,7 +84,7 @@ experiments. Material technical choices belong in ADRs.
 - **Observability:** Outcomes are attributable to admission, queueing, gateway,
   backend, or client behavior; correlated signals explain injected faults without
   requiring access to prompt contents.
-- **Compatibility:** The supported OpenAI-compatible subset behaves consistently
+- **Compatibility:** The gateway-native contract behaves consistently
   across the mock and initial runtime, with deviations documented and verified.
 - **Maintainability:** Contributors can explain request ownership and failure
   outcomes from the documentation and review focused changes independently.
