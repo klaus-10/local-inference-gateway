@@ -17,6 +17,6 @@ public class InferenceService implements InferenceUseCase {
 
     @Override
     public Mono<String> message(Inference inference) {
-        return ollamaLLMAdapter.message(inference.input());
+        return ollamaLLMAdapter.message(inference.input().content());
     }
 }

@@ -2,6 +2,7 @@ package io.github.klaus10.localinferencegateway.application.service;
 
 import io.github.klaus10.localinferencegateway.application.port.out.OllamaLLMAdapter;
 import io.github.klaus10.localinferencegateway.domain.Inference;
+import io.github.klaus10.localinferencegateway.domain.Message;
 import io.github.klaus10.localinferencegateway.application.port.out.ProviderFailure;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,7 +29,7 @@ class InferenceServiceTest {
     void message_shouldReturnExpectedInferenceMessage() {
         // given
         String expected = "Result";
-        Inference input = new Inference("prompt");
+        Inference input = new Inference("local-cheap", new Message("user", "prompt"), false);
         when(ollamaLLMAdapter.message("prompt")).thenReturn(Mono.just(expected));
 
         // when & then
@@ -42,11 +43,12 @@ class InferenceServiceTest {
     @Test
     void message_shouldPropagateSameNeutralFailureAndCause() {
         // given
-        Inference input = new Inference("  prompt with spaces  ");
+        Inference input = new Inference("local-cheap",
+                new Message("user", "  prompt with spaces  "), false);
         RuntimeException cause = new RuntimeException("provider unavailable");
         ProviderFailure failure = new ProviderFailure(cause);
         Mono<String> providerResult = Mono.error(failure);
-        when(ollamaLLMAdapter.message(input.input())).thenReturn(providerResult);
+        when(ollamaLLMAdapter.message(input.input().content())).thenReturn(providerResult);
 
         // when & then
         Mono<String> result = sut.message(input);
