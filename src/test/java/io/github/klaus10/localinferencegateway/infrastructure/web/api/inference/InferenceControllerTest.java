@@ -2,7 +2,8 @@ package io.github.klaus10.localinferencegateway.infrastructure.web.api.inference
 
 import io.github.klaus10.localinferencegateway.application.service.InferenceService;
 import io.github.klaus10.localinferencegateway.domain.Inference;
-import io.github.klaus10.localinferencegateway.infrastructure.ai.adapter.AIOllamaLLMAdapter;
+import io.github.klaus10.localinferencegateway.domain.InferenceResult;
+import reactor.core.publisher.Mono;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -17,12 +18,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class InferenceControllerTest {
     private final AtomicReference<Inference> received = new AtomicReference<>();
-    private final InferenceService service = new InferenceService(new AIOllamaLLMAdapter());
+    private final InferenceService service = new InferenceService(
+            inference -> Mono.just(new InferenceResult("Result", "stop")));
     private final WebTestClient client = WebTestClient.bindToController(
             new InferenceController(new InferenceCreateDelegate(inference -> {
                 received.set(inference);
                 return service.message(inference);
-            }))).controllerAdvice(new InferenceErrorHandler()).build();
+            }, "local-cheap"::equals))).controllerAdvice(new InferenceErrorHandler()).build();
 
     @Test
     void shouldReturnCompletedInferenceFromFakeProvider() {

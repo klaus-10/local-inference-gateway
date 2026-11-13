@@ -1,6 +1,7 @@
 package io.github.klaus10.localinferencegateway.infrastructure.web.api.inference;
 
 import io.github.klaus10.localinferencegateway.application.port.in.InferenceUseCase;
+import io.github.klaus10.localinferencegateway.application.port.out.ModelCatalog;
 import io.github.klaus10.localinferencegateway.domain.Inference;
 import io.github.klaus10.localinferencegateway.domain.Message;
 import io.github.klaus10.localinferencegateway.infrastructure.web.api.inference.bean.InferenceRequestBean;
@@ -15,12 +16,12 @@ import java.util.UUID;
 
 @Component
 public class InferenceCreateDelegate {
-    private static final String SUPPORTED_MODEL = "local-cheap";
-
     private final InferenceUseCase inferenceUseCase;
+    private final ModelCatalog modelCatalog;
 
-    public InferenceCreateDelegate(InferenceUseCase inferenceUseCase) {
+    public InferenceCreateDelegate(InferenceUseCase inferenceUseCase, ModelCatalog modelCatalog) {
         this.inferenceUseCase = inferenceUseCase;
+        this.modelCatalog = modelCatalog;
     }
 
     public Mono<InferenceResponseBean> message(InferenceRequestBean request) {
@@ -28,17 +29,17 @@ public class InferenceCreateDelegate {
             throw requestError(HttpStatus.UNPROCESSABLE_CONTENT, "STREAMING_NOT_SUPPORTED",
                     "Streaming is not supported by this operation.");
         }
-        if (!SUPPORTED_MODEL.equals(request.model())) {
+        if (!modelCatalog.supports(request.model())) {
             throw requestError(HttpStatus.NOT_FOUND, "UNKNOWN_MODEL",
                     "The requested logical model is not configured.");
         }
         Inference inference = new Inference(request.model(),
                 new Message(request.input().role(), request.input().content()), request.stream());
         return inferenceUseCase.message(inference)
-                .map(content -> new InferenceResponseBean(UUID.randomUUID().toString(),
+                .map(result -> new InferenceResponseBean(UUID.randomUUID().toString(),
                         "completed", inference.model(),
-                        new InferenceResponseBean.OutputMessage("assistant", content),
-                        "stop")); // The deterministic fake currently completes normally.
+                        new InferenceResponseBean.OutputMessage("assistant", result.content()),
+                        result.finishReason()));
     }
 
     private static ErrorResponseException requestError(HttpStatus status, String code, String detail) {

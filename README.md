@@ -12,10 +12,11 @@ model profile; the gateway routes within its configured eligible deployments.
 
 ## Status
 
-Spring Boot/WebFlux initialization and foundation documentation are available.
-Gateway behavior, deployment manifests, load-test scripts, and benchmark results
-are not yet implemented. Java is the accepted gateway language; Kubernetes is the
-deployment and experimentation environment. Behavior will be developed locally first.
+The initial non-streaming inference path through local Ollama is implemented in
+Java/WebFlux. Deployment manifests, load-test scripts, and benchmark results are
+not yet available. Kubernetes remains the planned deployment and experimentation
+environment. See the [live smoke evidence and procedure](docker/README.md#6-gateway-non-streaming-smoke-evidence--2026-11-13)
+for the observed result and remaining verification limits.
 
 ## Local development
 
@@ -38,7 +39,7 @@ Export the OpenAPI description explicitly:
 
 This task starts a temporary application on `127.0.0.1:18080`, writes
 `build/openapi/openapi.json`, and stops it afterward. Keep that port available.
-The specification has no gateway operations until controllers are implemented.
+The specification includes the gateway's `POST /v1/inferences` operation.
 Export is independent of ordinary builds; generated output stays under `build/`.
 
 ## MVP scope
@@ -65,3 +66,4 @@ model marketplace are outside the MVP.
 | [ADR 0002: Kubernetes](docs/adr/0002-use-kubernetes-as-the-test-environment.md) | Deployment and experimentation decision |
 | [ADR 0003: Gateway-native API](docs/adr/0003-use-a-gateway-native-inference-contract.md) | Public contract and provider adapter boundaries |
 | [Domain glossary](CONTEXT.md) | Conversation, Message, Inference, and Delta |
+| [Local Ollama smoke guide](docker/README.md#6-gateway-non-streaming-smoke-evidence--2026-11-13) | Runtime setup, observed response, and reproduction/cleanup procedure |

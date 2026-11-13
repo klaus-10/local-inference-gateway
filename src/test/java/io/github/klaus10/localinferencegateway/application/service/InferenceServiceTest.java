@@ -3,6 +3,7 @@ package io.github.klaus10.localinferencegateway.application.service;
 import io.github.klaus10.localinferencegateway.application.port.out.OllamaLLMAdapter;
 import io.github.klaus10.localinferencegateway.domain.Inference;
 import io.github.klaus10.localinferencegateway.domain.Message;
+import io.github.klaus10.localinferencegateway.domain.InferenceResult;
 import io.github.klaus10.localinferencegateway.application.port.out.ProviderFailure;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,16 +29,16 @@ class InferenceServiceTest {
     @Test
     void message_shouldReturnExpectedInferenceMessage() {
         // given
-        String expected = "Result";
+        InferenceResult expected = new InferenceResult("Result", "length");
         Inference input = new Inference("local-cheap", new Message("user", "prompt"), false);
-        when(ollamaLLMAdapter.message("prompt")).thenReturn(Mono.just(expected));
+        when(ollamaLLMAdapter.message(input)).thenReturn(Mono.just(expected));
 
         // when & then
         StepVerifier.create(sut.message(input))
                 .expectNext(expected)
                 .verifyComplete();
 
-        verify(ollamaLLMAdapter).message("prompt");
+        verify(ollamaLLMAdapter).message(input);
     }
 
     @Test
@@ -47,11 +48,11 @@ class InferenceServiceTest {
                 new Message("user", "  prompt with spaces  "), false);
         RuntimeException cause = new RuntimeException("provider unavailable");
         ProviderFailure failure = new ProviderFailure(cause);
-        Mono<String> providerResult = Mono.error(failure);
-        when(ollamaLLMAdapter.message(input.input().content())).thenReturn(providerResult);
+        Mono<InferenceResult> providerResult = Mono.error(failure);
+        when(ollamaLLMAdapter.message(input)).thenReturn(providerResult);
 
         // when & then
-        Mono<String> result = sut.message(input);
+        Mono<InferenceResult> result = sut.message(input);
         assertSame(providerResult, result);
         StepVerifier.create(result)
                 .expectErrorSatisfies(error -> {
@@ -60,6 +61,6 @@ class InferenceServiceTest {
                 })
                 .verify();
 
-        verify(ollamaLLMAdapter).message("  prompt with spaces  ");
+        verify(ollamaLLMAdapter).message(input);
     }
 }
