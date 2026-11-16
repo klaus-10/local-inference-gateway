@@ -13,10 +13,11 @@ model profile; the gateway routes within its configured eligible deployments.
 ## Status
 
 The initial non-streaming inference path through local Ollama is implemented in
-Java/WebFlux. Deployment manifests, load-test scripts, and benchmark results are
-not yet available. Kubernetes remains the planned deployment and experimentation
-environment. See the [live smoke evidence and procedure](docker/README.md#6-gateway-non-streaming-smoke-evidence--2026-11-13)
-for the observed result and remaining verification limits.
+Java/WebFlux and packaged as a non-root Java 25 container with a Docker Compose
+topology. Kubernetes manifests, load-test scripts, and benchmark results are not
+yet available. Kubernetes remains the planned deployment and experimentation
+environment. See the [container checkpoint evidence](docker/README.md#7-containerized-gateway-checkpoint--2026-11-16)
+and the earlier [host-gateway smoke evidence](docker/README.md#6-gateway-non-streaming-smoke-evidence--2026-11-13).
 
 ## Local development
 
@@ -66,4 +67,4 @@ model marketplace are outside the MVP.
 | [ADR 0002: Kubernetes](docs/adr/0002-use-kubernetes-as-the-test-environment.md) | Deployment and experimentation decision |
 | [ADR 0003: Gateway-native API](docs/adr/0003-use-a-gateway-native-inference-contract.md) | Public contract and provider adapter boundaries |
 | [Domain glossary](CONTEXT.md) | Conversation, Message, Inference, and Delta |
-| [Local Ollama smoke guide](docker/README.md#6-gateway-non-streaming-smoke-evidence--2026-11-13) | Runtime setup, observed response, and reproduction/cleanup procedure |
+| [Container and Ollama smoke guide](docker/README.md#7-containerized-gateway-checkpoint--2026-11-16) | Container build, lifecycle, recovery, real-runtime evidence, and reproduction procedure |

@@ -180,8 +180,10 @@ docker run --detach --name lig-smoke-ollama \
 
 Do not run this when another service already owns that port or container name.
 Use an available loopback port and set the gateway base URL accordingly, or use an
-existing instance whose binding has been verified. The older Compose example
-above publishes on all interfaces; it is not the loopback-only smoke setup.
+existing instance whose binding has been verified. The container inspected on
+2026-11-13 published on all interfaces. The current Compose definition uses
+loopback bindings, but each recreated runtime must still be checked with
+`docker port` before its evidence is accepted.
 
 Check readiness, provision the development model explicitly, and check its identity:
 
@@ -254,3 +256,155 @@ docker rm lig-smoke-ollama
 The named model volume is intentionally retained. Do not apply these cleanup
 commands to unrelated containers. These are instructions only: cleanup of the
 user's observed run was not recorded or performed by the assistant.
+
+## 7. Containerized gateway checkpoint — 2026-11-16
+
+This checkpoint packages the gateway itself and connects it to Ollama through
+Compose service discovery. It is separate from the host-gateway evidence above.
+The committed implementation is `a8ee93e` (`feat(docker): run gateway with
+Ollama`). Runtime ids, timings, and generated text below are evidence for this
+run, not stable assertions for other machines.
+
+### Committed topology
+
+- A Java 25 JDK builder creates the Spring Boot executable JAR.
+- A smaller Java 25 JRE image runs `/app/app.jar` as non-root UID `10001`.
+- The gateway resolves Ollama as `http://qwen3-service:11434` on the Compose
+  network.
+- Gateway and Ollama host ports are bound to `127.0.0.1` in the Compose file.
+- `OLLAMA_BASE_URL` and `OLLAMA_LOCAL_CHEAP_MODEL` override the local defaults;
+  no endpoint, model deployment, or credential is baked into the image.
+
+### User-observed real Ollama path
+
+The user recorded the following health response from the Compose gateway:
+
+```json
+{"groups":["liveness","readiness"],"status":"UP"}
+```
+
+The request used the logical alias `local-cheap`, one user Message with content
+`Say hello.`, and `stream: false`. It returned HTTP 200:
+
+```json
+{
+  "id": "4e828a22-c95b-44c1-88f4-136d40ed4061",
+  "status": "completed",
+  "model": "local-cheap",
+  "output": {
+    "role": "assistant",
+    "content": "Hello! How can I assist you today? 😊"
+  },
+  "finishReason": "stop"
+}
+```
+
+The id and generated text are nondeterministic. A future smoke run should assert
+the status, logical alias, assistant role, non-blank output, and gateway finish
+reason rather than those exact values.
+
+The user then stopped the idle gateway through Compose. Compose reported 2.6
+seconds and the shell command took 2.979 seconds. Spring logged graceful-shutdown
+commencement and completion about 19 milliseconds apart, without a shutdown
+error.
+
+### Independent verification of the committed image
+
+The exact committed files were independently checked on the same date:
+
+| Check | Observation |
+| --- | --- |
+| Automated verification | 69 tests passed; Gradle build, Compose validation, and image build succeeded |
+| Image | `docker-gateway-service:latest` |
+| Image id | `sha256:1f558709b6506357cde814e0b8434689176ddc32b47a16114b7edae317862981` |
+| Platform and size | `linux/arm64`; 143,507,123 bytes |
+| Runtime identity | `app:app`; UID `10001`; working directory `/app` |
+| Entrypoint | `java -jar /app/app.jar` |
+| Startup | Actuator reached `UP` in 2.38 seconds |
+| Provider unavailable | Inference returned 503 with `PROVIDER_UNAVAILABLE`; gateway health remained `UP` |
+| Recovery | The same gateway returned 200 after an isolated deterministic provider became available |
+| Configuration | External provider URL and physical-model overrides reached the native `/api/chat` request |
+| API description | OpenAPI 3.1.0 remained available |
+| Shutdown | 2.4 seconds; exit 143; `OOMKilled=false`; Spring logged `Graceful shutdown complete` |
+| Cleanup | The temporary verification container was removed |
+
+The deterministic provider used for the independent failure/recovery check ran
+on the host. It proves the container's configuration, failure isolation, and
+recovery behavior, but it does **not** complete the engineering roadmap's later
+containerized-mock comparison.
+
+### Reproduce the Compose checkpoint
+
+From the repository root, validate and build the topology:
+
+```sh
+docker compose -f docker/docker-compose.yaml config
+docker compose -f docker/docker-compose.yaml build gateway-service
+docker compose -f docker/docker-compose.yaml up -d qwen3-service gateway-service
+```
+
+On a fresh model volume, provision the model as an operator action and wait for
+Ollama readiness:
+
+```sh
+docker exec model-qwen3-0.6b ollama pull qwen3:0.6b
+until curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; do
+  sleep 1
+done
+```
+
+Verify the effective loopback binding and gateway health:
+
+```sh
+docker port model-qwen3-0.6b 11434/tcp
+curl --fail http://127.0.0.1:8080/actuator/health
+```
+
+The port command must report `127.0.0.1:11434`. Exercise the public contract:
+
+```sh
+curl --include --header 'Content-Type: application/json' \
+  --data '{"model":"local-cheap","input":{"role":"user","content":"Say hello."},"stream":false}' \
+  http://127.0.0.1:8080/v1/inferences
+```
+
+Verify failure isolation and recovery without restarting the gateway:
+
+```sh
+docker compose -f docker/docker-compose.yaml stop qwen3-service
+curl --fail http://127.0.0.1:8080/actuator/health
+# Repeat the inference request and expect 503 PROVIDER_UNAVAILABLE.
+
+docker compose -f docker/docker-compose.yaml start qwen3-service
+until curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; do
+  sleep 1
+done
+# Repeat the same inference request and expect HTTP 200.
+```
+
+Record predictable shutdown and final state:
+
+```sh
+time docker compose -f docker/docker-compose.yaml stop gateway-service
+docker compose -f docker/docker-compose.yaml logs gateway-service
+docker inspect gateway-service \
+  --format 'exit={{.State.ExitCode}} oomKilled={{.State.OOMKilled}}'
+```
+
+Exit 143 is the normal result of Docker delivering SIGTERM. The logs must show
+graceful shutdown completion and `oomKilled` must be `false`.
+
+Clean up the Compose resources without deleting the named model volumes:
+
+```sh
+docker compose -f docker/docker-compose.yaml down
+```
+
+Do not add `--volumes` unless deleting downloaded models is intentional.
+
+### Remaining roadmap work
+
+The real Ollama happy path and the gateway container lifecycle are demonstrated.
+Before declaring the roadmap's containerization stage complete, run the same
+contract and lifecycle comparison against a deterministic mock running in its
+own container and record the local-versus-container results.
