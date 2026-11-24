@@ -43,6 +43,20 @@ This task starts a temporary application on `127.0.0.1:18080`, writes
 The specification includes the gateway's `POST /v1/inferences` operation.
 Export is independent of ordinary builds; generated output stays under `build/`.
 
+## Streaming inference
+
+Send the usual inference request to `POST /v1/inferences/streams` with
+`"stream": true` and accept `text/event-stream`. The gateway sends ordered
+`delta` events with a JSON `delta` string and one `completed` event with
+`finishReason` (`stop`, `length`, or `other`) when generation finishes.
+Every event includes the same inference `id` and logical `model` in its JSON data.
+SSE event IDs use that inference ID followed by a colon and a zero-based sequence
+number. Clients reconstruct the answer by appending the delta strings in order.
+
+An error before the response commits uses the HTTP problem response. A provider
+failure after commitment ends the stream. Treat an open stream that closes before
+`completed` as interrupted.
+
 ## MVP scope
 
 - Fixed logical model profiles and a local catalog of configured deployments.

@@ -4,7 +4,9 @@ import io.github.klaus10.localinferencegateway.application.port.in.InferenceUseC
 import io.github.klaus10.localinferencegateway.application.port.out.OllamaLLMAdapter;
 import io.github.klaus10.localinferencegateway.domain.Inference;
 import io.github.klaus10.localinferencegateway.domain.InferenceResult;
+import io.github.klaus10.localinferencegateway.domain.InferenceStreamChunk;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Service
@@ -19,5 +21,10 @@ public class InferenceService implements InferenceUseCase {
     @Override
     public Mono<InferenceResult> message(Inference inference) {
         return ollamaLLMAdapter.message(inference);
+    }
+
+    @Override
+    public Flux<InferenceStreamChunk> messageStream(Inference inference) {
+        return ollamaLLMAdapter.messageStream(inference);
     }
 }
