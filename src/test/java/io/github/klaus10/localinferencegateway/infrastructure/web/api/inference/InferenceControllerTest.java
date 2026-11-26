@@ -1,5 +1,6 @@
 package io.github.klaus10.localinferencegateway.infrastructure.web.api.inference;
 
+import io.github.klaus10.localinferencegateway.application.port.out.OllamaLLMAdapter;
 import io.github.klaus10.localinferencegateway.application.service.InferenceService;
 import io.github.klaus10.localinferencegateway.domain.Inference;
 import io.github.klaus10.localinferencegateway.domain.InferenceResult;
@@ -15,16 +16,23 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class InferenceControllerTest {
     private final AtomicReference<Inference> received = new AtomicReference<>();
-    private final InferenceService service = new InferenceService(
-            inference -> Mono.just(new InferenceResult("Result", "stop")));
+    private final OllamaLLMAdapter provider = mock(OllamaLLMAdapter.class);
     private final WebTestClient client = WebTestClient.bindToController(
-            new InferenceController(new InferenceCreateDelegate(inference -> {
-                received.set(inference);
-                return service.message(inference);
-            }, "local-cheap"::equals))).controllerAdvice(new InferenceErrorHandler()).build();
+            new InferenceController(new InferenceCreateDelegate(new InferenceService(provider),
+                    "local-cheap"::equals))).controllerAdvice(new InferenceErrorHandler()).build();
+
+    InferenceControllerTest() {
+        when(provider.message(any(Inference.class))).thenAnswer(invocation -> {
+            received.set(invocation.getArgument(0));
+            return Mono.just(new InferenceResult("Result", "stop"));
+        });
+    }
 
     @Test
     void shouldReturnCompletedInferenceFromFakeProvider() {

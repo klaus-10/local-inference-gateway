@@ -14,10 +14,11 @@ public record OllamaChatResponse(OllamaChatMessage message, Boolean done,
         JsonNode done = json.path("done");
         JsonNode reason = json.path("done_reason");
         if (!json.isObject() || !message.isObject() || !role.isString()
-                || !content.isString() || !done.isBoolean() || !reason.isString()) {
+                || !content.isString() || !done.isBoolean()
+                || (!reason.isString() && (done.booleanValue() || !reason.isMissingNode()))) {
             throw new IllegalArgumentException("Invalid provider response shape");
         }
         return new OllamaChatResponse(new OllamaChatMessage(role.stringValue(), content.stringValue()),
-                done.booleanValue(), reason.stringValue());
+                done.booleanValue(), reason.stringValue(null));
     }
 }
